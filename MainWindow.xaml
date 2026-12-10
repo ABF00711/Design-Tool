@@ -1,0 +1,280 @@
+<Window x:Class="DesignTool.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Design Tool"
+        Width="1440"
+        Height="920"
+        MinWidth="1180"
+        MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        Background="#EBEDF2"
+        Foreground="#101828"
+        FontFamily="Segoe UI, Malgun Gothic"
+        FontSize="13"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        AllowDrop="True"
+        Icon="pack://application:,,,/Assets/app.ico"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="52"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="32"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="White" BorderBrush="#E4E7EC" BorderThickness="0,0,0,1" Padding="8,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="16" Height="16" CornerRadius="4" Background="#2563EB" Margin="8,0,8,0"/>
+                    <TextBlock Text="Design Tool" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <Button Content="New" Style="{StaticResource QuietButton}" Click="New_Click" ToolTip="New mockup (Ctrl+N)"/>
+                    <Button Content="Open" Style="{StaticResource QuietButton}" Click="Open_Click" ToolTip="Open a .dtmock file (Ctrl+O)"/>
+                    <Button x:Name="BtnSave" Content="Save" Style="{StaticResource QuietButton}" Click="Save_Click" ToolTip="Save (Ctrl+S)"/>
+                    <Button Content="Save As" Style="{StaticResource QuietButton}" Click="SaveAs_Click" ToolTip="Save a copy (Ctrl+Shift+S)"/>
+                    <Rectangle Width="1" Height="20" Fill="#E4E7EC" Margin="8,0"/>
+                    <Button x:Name="BtnUndo" Content="Undo" Style="{StaticResource QuietButton}" Click="Undo_Click" ToolTip="Undo (Ctrl+Z)" IsEnabled="False"/>
+                    <Button x:Name="BtnRedo" Content="Redo" Style="{StaticResource QuietButton}" Click="Redo_Click" ToolTip="Redo (Ctrl+Y)" IsEnabled="False"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <ComboBox x:Name="PresetCombo" Width="210" Height="32" Margin="0,0,8,0" VerticalContentAlignment="Center" SelectionChanged="Preset_SelectionChanged"/>
+                    <Button Content="−" Style="{StaticResource QuietButton}" Click="ZoomOut_Click" ToolTip="Zoom out" FontSize="16" Padding="8,2"/>
+                    <Button x:Name="ZoomLabel" Content="100%" MinWidth="56" Style="{StaticResource QuietButton}" Click="ZoomReset_Click" ToolTip="Actual size (Ctrl+1)"/>
+                    <Button Content="+" Style="{StaticResource QuietButton}" Click="ZoomIn_Click" ToolTip="Zoom in" FontSize="16" Padding="8,2"/>
+                    <Button Content="Fit" Style="{StaticResource QuietButton}" Click="Fit_Click" ToolTip="Fit the page (Ctrl+0)"/>
+                    <CheckBox x:Name="SnapCheck" Content="Snap" VerticalAlignment="Center" Margin="8,0,6,0" ToolTip="Snap moves and resizes to an 8 pixel grid"/>
+                    <Button Content="Export PNG" Style="{StaticResource PrimaryButton}" Click="Export_Click" Margin="4,0,8,0" ToolTip="Save a 2× PNG of the page (Ctrl+E)"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="248"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="292"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Background="White" BorderBrush="#E4E7EC" BorderThickness="0,0,1,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="COMPONENTS" Margin="16,14,16,8" FontSize="11" FontWeight="SemiBold" Foreground="#667085"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="PaletteHost" Margin="0,0,0,12"/>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <ScrollViewer x:Name="Scroller"
+                          Grid.Column="1"
+                          HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Auto"
+                          Background="#EBEDF2"
+                          Focusable="False">
+                <Grid x:Name="ScrollerContent">
+                    <Grid x:Name="ZoomRoot" Margin="36" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Grid.LayoutTransform>
+                            <ScaleTransform x:Name="ZoomTf" ScaleX="1" ScaleY="1"/>
+                        </Grid.LayoutTransform>
+                        <Border x:Name="ArtboardChrome" BorderBrush="#D0D5DD" BorderThickness="1" Background="Transparent" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="28" ShadowDepth="2" Direction="270" Opacity="0.16" Color="#101828"/>
+                            </Border.Effect>
+                            <Border x:Name="Artboard" Background="White" ClipToBounds="True" Width="1280" Height="800"
+                                    TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale">
+                                <Grid>
+                                    <Canvas x:Name="Host" Background="Transparent"/>
+                                    <Canvas x:Name="Overlay" Background="Transparent" Focusable="False"/>
+                                </Grid>
+                            </Border>
+                        </Border>
+                        <TextBlock x:Name="EmptyHint"
+                                   IsHitTestVisible="False"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Foreground="#98A2B3"
+                                   FontSize="14"
+                                   MaxWidth="420"
+                                   Margin="24,28,24,0"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Top"
+                                   Text="Click a component on the left to place it. Use a window bar for an app, or a browser bar for a website. Drag to move, then export a PNG."/>
+                    </Grid>
+                </Grid>
+            </ScrollViewer>
+
+            <Border Grid.Column="2" Background="White" BorderBrush="#E4E7EC" BorderThickness="1,0,0,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="210"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Text="PROPERTIES" Margin="16,14,16,0" FontSize="11" FontWeight="SemiBold" Foreground="#667085"/>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="16,8,16,12">
+                            <StackPanel x:Name="ArtboardProps">
+                                <TextBlock Text="Artboard" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,2"/>
+                                <TextBlock Text="Page size" Style="{StaticResource FieldLabel}"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Width" Foreground="#667085" FontSize="12" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="ArtW" Tag="artw" Style="{StaticResource FieldBox}" LostFocus="Number_LostFocus" KeyDown="Number_KeyDown" GotFocus="SelectAll_GotFocus"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Height" Foreground="#667085" FontSize="12" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="ArtH" Tag="arth" Style="{StaticResource FieldBox}" LostFocus="Number_LostFocus" KeyDown="Number_KeyDown" GotFocus="SelectAll_GotFocus"/>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Text="Background" Style="{StaticResource FieldLabel}"/>
+                                <WrapPanel x:Name="ArtboardSwatches"/>
+                                <TextBox x:Name="ArtHex" Style="{StaticResource FieldBox}" Margin="0,4,0,0" ToolTip="Hex color, such as #FFFFFF" LostFocus="Hex_LostFocus" KeyDown="Hex_KeyDown" GotFocus="SelectAll_GotFocus"/>
+                                <TextBlock TextWrapping="Wrap" Foreground="#667085" FontSize="12" Margin="0,12,0,0"
+                                           Text="Pick a website, desktop, phone, or dialog size from the list above. Components land on this page."/>
+                            </StackPanel>
+
+                            <StackPanel x:Name="ElementProps" Visibility="Collapsed">
+                                <Grid Margin="0,4,0,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="KindLabel" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                        <Button Content="Duplicate" Style="{StaticResource QuietButton}" Click="Duplicate_Click" ToolTip="Duplicate (Ctrl+D)" Padding="8,4"/>
+                                        <Button Content="Delete" Style="{StaticResource QuietButton}" Click="Delete_Click" Foreground="#B42318" ToolTip="Delete" Padding="8,4"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel x:Name="TextSection">
+                                    <TextBlock x:Name="TextCaption" Text="Text" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="PropText"
+                                             Style="{StaticResource FieldBox}"
+                                             AcceptsReturn="True"
+                                             TextWrapping="Wrap"
+                                             MinHeight="64"
+                                             MaxHeight="120"
+                                             VerticalScrollBarVisibility="Auto"
+                                             TextChanged="PropText_TextChanged"
+                                             GotFocus="PropText_GotFocus"
+                                             LostFocus="PropText_LostFocus"/>
+                                </StackPanel>
+
+                                <StackPanel x:Name="FontSection">
+                                    <TextBlock Text="Font size" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="PropFont" Tag="font" Style="{StaticResource FieldBox}" LostFocus="Number_LostFocus" KeyDown="Number_KeyDown" GotFocus="SelectAll_GotFocus"/>
+                                    <CheckBox x:Name="BoldCheck" Content="Semibold" Margin="0,8,0,0" Checked="Bold_Changed" Unchecked="Bold_Changed"/>
+                                </StackPanel>
+
+                                <StackPanel x:Name="RadiusSection">
+                                    <TextBlock Text="Corner radius" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="PropRadius" Tag="radius" Style="{StaticResource FieldBox}" LostFocus="Number_LostFocus" KeyDown="Number_KeyDown" GotFocus="SelectAll_GotFocus"/>
+                                </StackPanel>
+
+                                <TextBlock Text="Position and size" Style="{StaticResource FieldLabel}"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="6"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="6"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="6"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="X" FontSize="12" Foreground="#667085" Margin="0,0,0,4"/>
+                                    <TextBlock Grid.Column="2" Text="Y" FontSize="12" Foreground="#667085" Margin="0,0,0,4"/>
+                                    <TextBlock Grid.Column="4" Text="W" FontSize="12" Foreground="#667085" Margin="0,0,0,4"/>
+                                    <TextBlock Grid.Column="6" Text="H" FontSize="12" Foreground="#667085" Margin="0,0,0,4"/>
+                                    <TextBox x:Name="PropX" Grid.Row="1" Tag="x" Style="{StaticResource FieldBox}" LostFocus="Number_LostFocus" KeyDown="Number_KeyDown" GotFocus="SelectAll_GotFocus"/>
+                                    <TextBox x:Name="PropY" Grid.Row="1" Grid.Column="2" Tag="y" Style="{StaticResource FieldBox}" LostFocus="Number_LostFocus" KeyDown="Number_KeyDown" GotFocus="SelectAll_GotFocus"/>
+                                    <TextBox x:Name="PropW" Grid.Row="1" Grid.Column="4" Tag="w" Style="{StaticResource FieldBox}" LostFocus="Number_LostFocus" KeyDown="Number_KeyDown" GotFocus="SelectAll_GotFocus"/>
+                                    <TextBox x:Name="PropH" Grid.Row="1" Grid.Column="6" Tag="h" Style="{StaticResource FieldBox}" LostFocus="Number_LostFocus" KeyDown="Number_KeyDown" GotFocus="SelectAll_GotFocus"/>
+                                </Grid>
+
+                                <WrapPanel Margin="0,8,0,0">
+                                    <Button Content="Left" Tag="left" Style="{StaticResource QuietButton}" Click="Align_Click" Margin="0,0,4,4" Padding="8,4"/>
+                                    <Button Content="Center" Tag="center" Style="{StaticResource QuietButton}" Click="Align_Click" Margin="0,0,4,4" Padding="8,4"/>
+                                    <Button Content="Right" Tag="right" Style="{StaticResource QuietButton}" Click="Align_Click" Margin="0,0,4,4" Padding="8,4"/>
+                                    <Button Content="Top" Tag="top" Style="{StaticResource QuietButton}" Click="Align_Click" Margin="0,0,4,4" Padding="8,4"/>
+                                    <Button Content="Middle" Tag="middle" Style="{StaticResource QuietButton}" Click="Align_Click" Margin="0,0,4,4" Padding="8,4"/>
+                                    <Button Content="Bottom" Tag="bottom" Style="{StaticResource QuietButton}" Click="Align_Click" Margin="0,0,4,4" Padding="8,4"/>
+                                    <Button Content="Full width" Tag="fullw" Style="{StaticResource QuietButton}" Click="Align_Click" Margin="0,0,4,4" Padding="8,4"/>
+                                    <Button Content="Full height" Tag="fullh" Style="{StaticResource QuietButton}" Click="Align_Click" Margin="0,0,4,4" Padding="8,4"/>
+                                </WrapPanel>
+
+                                <TextBlock x:Name="FillCaption" Text="Fill" Style="{StaticResource FieldLabel}"/>
+                                <WrapPanel x:Name="FillSwatches"/>
+                                <DockPanel Margin="0,4,0,0">
+                                    <Button DockPanel.Dock="Right" Content="None" Style="{StaticResource QuietButton}" Click="FillNone_Click" Padding="8,4" ToolTip="No fill"/>
+                                    <TextBox x:Name="PropFillHex" Style="{StaticResource FieldBox}" ToolTip="Hex color. Leave empty for no fill." LostFocus="Hex_LostFocus" KeyDown="Hex_KeyDown" GotFocus="SelectAll_GotFocus"/>
+                                </DockPanel>
+
+                                <TextBlock Text="Text color" Style="{StaticResource FieldLabel}"/>
+                                <WrapPanel x:Name="TextSwatches"/>
+                                <TextBox x:Name="PropForeHex" Style="{StaticResource FieldBox}" Margin="0,4,0,0" ToolTip="Hex color, such as #101828" LostFocus="Hex_LostFocus" KeyDown="Hex_KeyDown" GotFocus="SelectAll_GotFocus"/>
+
+                                <StackPanel x:Name="ImageSection" Visibility="Collapsed">
+                                    <TextBlock Text="Picture" Style="{StaticResource FieldLabel}"/>
+                                    <TextBlock x:Name="ImageNameLabel" Text="No picture" TextTrimming="CharacterEllipsis" Margin="0,0,0,6"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="Choose picture" Style="{StaticResource QuietButton}" Click="ChooseImage_Click" Padding="8,4"/>
+                                        <Button Content="Clear" Style="{StaticResource QuietButton}" Click="ClearImage_Click" Padding="8,4"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <Border Grid.Row="2" BorderBrush="#E4E7EC" BorderThickness="0,1,0,0">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="8,6,8,0">
+                                <TextBlock Text="LAYERS" VerticalAlignment="Center" Margin="8,0" FontSize="11" FontWeight="SemiBold" Foreground="#667085"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button x:Name="LayerForward" Content="Forward" Style="{StaticResource QuietButton}" Click="LayerForward_Click" ToolTip="Bring forward" IsEnabled="False" Padding="8,4"/>
+                                    <Button x:Name="LayerBack" Content="Back" Style="{StaticResource QuietButton}" Click="LayerBack_Click" ToolTip="Send backward" IsEnabled="False" Padding="8,4"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <ListBox x:Name="LayersList"
+                                     BorderThickness="0"
+                                     Background="Transparent"
+                                     ItemContainerStyle="{StaticResource LayerItem}"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     HorizontalContentAlignment="Stretch"
+                                     SelectionChanged="Layers_SelectionChanged"
+                                     ToolTip="The top layer is drawn in front.">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding LayerLabel}" TextTrimming="CharacterEllipsis" ToolTip="{Binding LayerLabel}"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="2" Background="White" BorderBrush="#E4E7EC" BorderThickness="0,1,0,0" Padding="16,0">
+            <Grid>
+                <TextBlock x:Name="StatusLeft" FontSize="12" Foreground="#667085" VerticalAlignment="Center"/>
+                <TextBlock x:Name="StatusRight" FontSize="12" Foreground="#667085" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

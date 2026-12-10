@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>DesignTool</RootNamespace>
+    <AssemblyName>DesignTool</AssemblyName>
+    <Product>Design Tool</Product>
+    <AssemblyTitle>Design Tool</AssemblyTitle>
+    <Version>1.0.0</Version>
+    <Description>Mock up a Windows app or a website, then export a PNG.</Description>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
+
+</Project>
